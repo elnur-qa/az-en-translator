@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Azərbaycan ↔ English Translator</title>
+<link href="https://fonts.googleapis.com/css2?family=Google+Sans:wght@400;500;700&family=Roboto:wght@300;400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --az-blue: #0092BC;
+    --az-red: #EF3340;
+    --az-green: #509E2F;
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --border: rgba(255,255,255,0.08);
+    --text: #e8eaf0;
+    --text-muted: #6b7a99;
+    --accent: #00b4d8;
+    --accent2: #EF3340;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Nunito', 'Roboto', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Animated background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background:
+      radial-gradient(ellipse 80% 50% at 20% 10%, rgba(0,146,188,0.12) 0%, transparent 60%),
+      radial-gradient(ellipse 60% 40% at 80% 90%, rgba(239,51,64,0.08) 0%, transparent 50%),
+      radial-gradient(ellipse 50% 60% at 50% 50%, rgba(80,158,47,0.04) 0%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+  }
+
+  /* Header */
+  header {
+    padding: 32px 0 24px;
+    text-align: center;
+  }
+
+  .flag-strip {
+    display: flex;
+    justify-content: center;
+    gap: 0;
+    margin-bottom: 20px;
+  }
+
+  .flag-strip span {
+    display: block;
+    width: 40px;
+    height: 5px;
+    border-radius: 2px;
+  }
+  .flag-strip .f1 { background: var(--az-blue); margin-right: 2px; }
+  .flag-strip .f2 { background: var(--az-red); margin-right: 2px; }
+  .flag-strip .f3 { background: var(--az-green); }
+
+  h1 {
+    font-family: 'Nunito', sans-serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 800;
+    background: linear-gradient(135deg, #00b4d8 0%, #e8eaf0 50%, #EF3340 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+    letter-spacing: -0.02em;
+    line-height: 1.1;
+  }
+
+  .tagline {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin-top: 8px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Language Switch Bar */
+  .lang-bar {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 12px;
+    margin: 28px 0 20px;
+  }
+
+  .lang-badge {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 28px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text);
+    cursor: pointer;
+    transition: all 0.2s;
+    user-select: none;
+  }
+  .lang-badge:hover { border-color: var(--accent); color: var(--accent); }
+  .lang-badge.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  .swap-btn {
+    width: 42px; height: 42px;
+    border-radius: 50%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 1.2rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.3s;
+    flex-shrink: 0;
+  }
+  .swap-btn:hover { border-color: var(--accent); color: var(--accent); transform: rotate(180deg); }
+
+  /* Translation Grid */
+  .trans-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  @media (max-width: 680px) {
+    .trans-grid { grid-template-columns: 1fr; }
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    transition: border-color 0.2s;
+  }
+  .panel:focus-within { border-color: rgba(0,180,216,0.4); }
+
+  .panel-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 14px 18px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface2);
+  }
+
+  .panel-lang {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .panel-actions {
+    display: flex;
+    gap: 6px;
+  }
+
+  .icon-btn {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    font-size: 0.85rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.18s;
+    position: relative;
+  }
+  .icon-btn:hover { background: var(--surface); border-color: var(--accent); color: var(--accent); }
+  .icon-btn.active { background: rgba(0,180,216,0.15); border-color: var(--accent); color: var(--accent); }
+
+  .icon-btn .tooltip {
+    position: absolute;
+    bottom: calc(100% + 8px);
+    left: 50%;
+    transform: translateX(-50%);
+    background: #1e293b;
+    color: #e2e8f0;
+    font-size: 0.7rem;
+    white-space: nowrap;
+    padding: 4px 8px;
+    border-radius: 5px;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.15s;
+    border: 1px solid var(--border);
+  }
+  .icon-btn:hover .tooltip { opacity: 1; }
+
+  textarea {
+    flex: 1;
+    width: 100%;
+    min-height: 200px;
+    background: transparent;
+    border: none;
+    outline: none;
+    resize: none;
+    padding: 18px;
+    font-family: 'Nunito', 'Roboto', sans-serif;
+    font-size: 1.05rem;
+    line-height: 1.7;
+    color: var(--text);
+    caret-color: var(--accent);
+  }
+  textarea::placeholder { color: var(--text-muted); }
+  textarea:read-only { color: #a0b0cc; cursor: default; }
+
+  .char-count {
+    padding: 8px 18px;
+    font-size: 0.72rem;
+    color: var(--text-muted);
+    border-top: 1px solid var(--border);
+    text-align: right;
+  }
+
+  /* Translate Button */
+  .translate-wrap {
+    display: flex;
+    justify-content: center;
+    margin: 20px 0;
+    gap: 12px;
+    flex-wrap: wrap;
+  }
+
+  .btn-translate {
+    background: linear-gradient(135deg, #0092BC, #00b4d8);
+    border: none;
+    border-radius: 12px;
+    color: #fff;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.95rem;
+    font-weight: 700;
+    padding: 13px 40px;
+    cursor: pointer;
+    letter-spacing: 0.05em;
+    transition: all 0.2s;
+    box-shadow: 0 4px 20px rgba(0,180,216,0.3);
+  }
+  .btn-translate:hover { transform: translateY(-2px); box-shadow: 0 8px 28px rgba(0,180,216,0.4); }
+  .btn-translate:active { transform: translateY(0); }
+  .btn-translate:disabled { opacity: 0.6; cursor: not-allowed; transform: none; }
+
+  .btn-camera {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    padding: 13px 24px;
+    cursor: pointer;
+    letter-spacing: 0.03em;
+    transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .btn-camera:hover { border-color: var(--az-green); color: var(--az-green); }
+
+  /* Status */
+  .status-bar {
+    text-align: center;
+    font-size: 0.82rem;
+    color: var(--text-muted);
+    margin-top: -10px;
+    min-height: 20px;
+  }
+  .status-bar.loading { color: var(--accent); }
+  .status-bar.error { color: var(--az-red); }
+  .status-bar.success { color: var(--az-green); }
+
+  /* Spinner */
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .spinner {
+    display: inline-block;
+    width: 14px; height: 14px;
+    border: 2px solid rgba(0,180,216,0.3);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+    vertical-align: middle;
+    margin-right: 6px;
+  }
+
+  /* Camera Modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    backdrop-filter: blur(6px);
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    width: min(520px, 94vw);
+    padding: 24px;
+    position: relative;
+    animation: popIn 0.25s cubic-bezier(0.34,1.56,0.64,1);
+  }
+
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.88); }
+    to { opacity: 1; transform: scale(1); }
+  }
+
+  .modal h3 {
+    font-family: 'Nunito', sans-serif;
+    font-size: 1.3rem;
+    margin-bottom: 16px;
+    color: var(--text);
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 18px; right: 18px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    width: 32px; height: 32px;
+    color: var(--text-muted);
+    font-size: 1.1rem;
+    cursor: pointer;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.15s;
+  }
+  .modal-close:hover { color: var(--text); border-color: var(--az-red); }
+
+  #cameraFeed {
+    width: 100%;
+    border-radius: 12px;
+    background: #000;
+    display: block;
+    max-height: 300px;
+    object-fit: cover;
+  }
+
+  #cameraCanvas { display: none; }
+
+  .modal-actions {
+    display: flex;
+    gap: 10px;
+    margin-top: 14px;
+    flex-wrap: wrap;
+  }
+
+  .modal-actions button {
+    flex: 1;
+    padding: 11px;
+    border-radius: 10px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.88rem;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.18s;
+    min-width: 100px;
+  }
+  .btn-capture {
+    background: linear-gradient(135deg, #0092BC, #00b4d8);
+    border: none; color: #fff;
+    box-shadow: 0 3px 12px rgba(0,180,216,0.3);
+  }
+  .btn-capture:hover { transform: translateY(-1px); }
+  .btn-upload {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  .btn-upload:hover { border-color: var(--accent); color: var(--accent); }
+
+  .ocr-result {
+    margin-top: 12px;
+    background: var(--surface2);
+    border-radius: 10px;
+    padding: 12px;
+    font-size: 0.88rem;
+    color: var(--text-muted);
+    display: none;
+  }
+  .ocr-result.show { display: block; }
+  .ocr-use-btn {
+    margin-top: 8px;
+    background: transparent;
+    border: 1px solid var(--az-green);
+    border-radius: 7px;
+    color: var(--az-green);
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .ocr-use-btn:hover { background: var(--az-green); color: #fff; }
+
+  /* Auto-translate badge */
+  .auto-badge {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin: -8px 0 12px;
+    justify-content: center;
+  }
+  .auto-dot {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--az-green);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.5; transform: scale(0.8); }
+  }
+
+  /* Quick phrases */
+  .quick-section {
+    margin-top: 28px;
+  }
+  .quick-title {
+    font-size: 0.78rem;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+    margin-bottom: 12px;
+  }
+  .quick-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .quick-chip {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .quick-chip:hover { border-color: var(--accent); color: var(--accent); background: rgba(0,180,216,0.06); }
+
+  /* Copied flash */
+  @keyframes flashGreen {
+    0% { background: rgba(80,158,47,0.3); }
+    100% { background: transparent; }
+  }
+  .flash { animation: flashGreen 0.6s ease; }
+
+  /* Responsive */
+  @media (max-width: 480px) {
+    h1 { font-size: 1.8rem; }
+    .lang-badge { padding: 10px 18px; font-size: 0.85rem; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="flag-strip">
+      <span class="f1"></span><span class="f2"></span><span class="f3"></span>
+    </div>
+    <h1>Azerbaijani ↔ English</h1>
+    <p class="tagline">Instant Translation · Powered by AI</p>
+  </header>
+
+  <div class="lang-bar">
+    <div class="lang-badge active" id="badge-az" onclick="setDir('az-en')">🇦🇿 Azərbaycan</div>
+    <button class="swap-btn" onclick="swapLangs()" title="Swap languages">⇄</button>
+    <div class="lang-badge" id="badge-en" onclick="setDir('en-az')">🇬🇧 English</div>
+  </div>
+
+  <div class="auto-badge">
+    <span class="auto-dot"></span>
+    Auto-translate as you type
+  </div>
+
+  <div class="trans-grid">
+    <!-- Source Panel -->
+    <div class="panel" id="sourcePanel">
+      <div class="panel-header">
+        <span class="panel-lang" id="sourceLangLabel">Azerbaijani</span>
+        <div class="panel-actions">
+          <button class="icon-btn" onclick="listenSource()" title="Listen">
+            🔊<span class="tooltip">Listen</span>
+          </button>
+          <button class="icon-btn" onclick="clearSource()" title="Clear">
+            ✕<span class="tooltip">Clear</span>
+          </button>
+        </div>
+      </div>
+      <textarea id="sourceText" placeholder="Mətni daxil edin..." autocomplete="off" spellcheck="false"></textarea>
+      <div class="char-count"><span id="sourceCount">0</span> / 5000</div>
+    </div>
+
+    <!-- Target Panel -->
+    <div class="panel" id="targetPanel">
+      <div class="panel-header">
+        <span class="panel-lang" id="targetLangLabel">English</span>
+        <div class="panel-actions">
+          <button class="icon-btn" onclick="listenTarget()" title="Listen">
+            🔊<span class="tooltip">Listen</span>
+          </button>
+          <button class="icon-btn" onclick="copyTarget()" title="Copy">
+            📋<span class="tooltip">Copy</span>
+          </button>
+        </div>
+      </div>
+      <textarea id="targetText" placeholder="Translation will appear here..." readonly></textarea>
+      <div class="char-count"><span id="targetCount">0</span> chars</div>
+    </div>
+  </div>
+
+  <div class="translate-wrap">
+    <button class="btn-translate" id="translateBtn" onclick="doTranslate()">
+      Translate
+    </button>
+    <button class="btn-camera" onclick="openCamera()">
+      📷 Camera / Image
+    </button>
+  </div>
+
+  <div class="status-bar" id="statusBar"></div>
+
+  <div class="quick-section">
+    <div class="quick-title">Quick Phrases</div>
+    <div class="quick-list" id="quickList"></div>
+  </div>
+</div>
+
+<!-- Camera Modal -->
+<div class="modal-overlay" id="cameraModal">
+  <div class="modal">
+    <button class="modal-close" onclick="closeCamera()">✕</button>
+    <h3>📷 Read Text from Camera</h3>
+    <video id="cameraFeed" autoplay playsinline muted></video>
+    <canvas id="cameraCanvas"></canvas>
+    <div class="modal-actions">
+      <button class="btn-capture modal-actions" style="flex:1;padding:11px;border-radius:10px;font-family:'Nunito',sans-serif;font-size:.88rem;font-weight:600;cursor:pointer;background:linear-gradient(135deg,#0092BC,#00b4d8);border:none;color:#fff;box-shadow:0 3px 12px rgba(0,180,216,.3);" onclick="capturePhoto()">📸 Capture</button>
+      <label class="btn-upload" style="flex:1;padding:11px;border-radius:10px;font-family:'DM Sans',sans-serif;font-size:.88rem;font-weight:500;cursor:pointer;background:var(--surface2);border:1px solid var(--border);color:var(--text);display:flex;align-items:center;justify-content:center;gap:6px;">
+        🖼️ Upload Image
+        <input type="file" accept="image/*" style="display:none" onchange="handleImageUpload(event)">
+      </label>
+    </div>
+    <div class="ocr-result" id="ocrResult">
+      <div id="ocrText"></div>
+      <button class="ocr-use-btn" onclick="useOcrText()">✓ Use this text</button>
+    </div>
+  </div>
+</div>
+
+<!-- Tesseract -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/tesseract.js/4.1.1/tesseract.min.js"></script>
+<script>
+let direction = 'az-en'; // az-en or en-az
+let autoTimer = null;
+let cameraStream = null;
+let ocrExtracted = '';
+
+const quickPhrases = {
+  'az-en': [
+    { az: 'Salam', en: 'Hello' },
+    { az: 'Necəsiniz?', en: 'How are you?' },
+    { az: 'Çox sağ olun', en: 'Thank you very much' },
+    { az: 'Bağışlayın', en: 'Excuse me' },
+    { az: 'Harada...?', en: 'Where is...?' },
+    { az: 'Mən başa düşmürəm', en: 'I don\'t understand' },
+  ],
+  'en-az': [
+    { en: 'Hello', az: 'Salam' },
+    { en: 'Thank you', az: 'Təşəkkür edirəm' },
+    { en: 'Please', az: 'Xahiş edirəm' },
+    { en: 'Good morning', az: 'Sabahınız xeyir' },
+    { en: 'How much?', az: 'Nə qədər?' },
+    { en: 'I need help', az: 'Mənə kömək lazımdır' },
+  ]
+};
+
+function setDir(dir) {
+  direction = dir;
+  const isAzEn = dir === 'az-en';
+  document.getElementById('badge-az').classList.toggle('active', isAzEn);
+  document.getElementById('badge-en').classList.toggle('active', !isAzEn);
+  document.getElementById('sourceLangLabel').textContent = isAzEn ? 'Azerbaijani' : 'English';
+  document.getElementById('targetLangLabel').textContent = isAzEn ? 'English' : 'Azerbaijani';
+  document.getElementById('sourceText').placeholder = isAzEn ? 'Mətni daxil edin...' : 'Enter text here...';
+  document.getElementById('targetText').placeholder = isAzEn ? 'Translation will appear here...' : 'Tərcümə burada görünəcək...';
+  renderQuickPhrases();
+  const src = document.getElementById('sourceText').value;
+  if (src.trim()) doTranslate();
+}
+
+function swapLangs() {
+  const srcText = document.getElementById('sourceText').value;
+  const tgtText = document.getElementById('targetText').value;
+  direction = direction === 'az-en' ? 'en-az' : 'az-en';
+  setDir(direction);
+  document.getElementById('sourceText').value = tgtText;
+  document.getElementById('targetText').value = srcText;
+  updateCounts();
+  if (tgtText.trim()) doTranslate();
+}
+
+function renderQuickPhrases() {
+  const list = document.getElementById('quickList');
+  const phrases = quickPhrases[direction];
+  list.innerHTML = phrases.map(p => {
+    const label = direction === 'az-en' ? p.az : p.en;
+    return `<span class="quick-chip" onclick="setQuick('${label.replace(/'/g, "\\'")}')">${label}</span>`;
+  }).join('');
+}
+
+function setQuick(text) {
+  document.getElementById('sourceText').value = text;
+  updateCounts();
+  doTranslate();
+}
+
+// Character count
+document.getElementById('sourceText').addEventListener('input', () => {
+  updateCounts();
+  scheduleAutoTranslate();
+});
+
+function updateCounts() {
+  const src = document.getElementById('sourceText').value;
+  const tgt = document.getElementById('targetText').value;
+  document.getElementById('sourceCount').textContent = src.length;
+  document.getElementById('targetCount').textContent = tgt.length + ' chars';
+}
+
+function scheduleAutoTranslate() {
+  clearTimeout(autoTimer);
+  const text = document.getElementById('sourceText').value.trim();
+  if (!text) {
+    document.getElementById('targetText').value = '';
+    updateCounts();
+    setStatus('', '');
+    return;
+  }
+  autoTimer = setTimeout(doTranslate, 900);
+}
+
+function setStatus(msg, type) {
+  const bar = document.getElementById('statusBar');
+  bar.className = 'status-bar' + (type ? ' ' + type : '');
+  bar.innerHTML = msg;
+}
+
+async function doTranslate() {
+  const text = document.getElementById('sourceText').value.trim();
+  if (!text) return;
+
+  const btn = document.getElementById('translateBtn');
+  btn.disabled = true;
+  setStatus('<span class="spinner"></span>Translating...', 'loading');
+
+  const srcLang = direction === 'az-en' ? 'Azerbaijani' : 'English';
+  const tgtLang = direction === 'az-en' ? 'English' : 'Azerbaijani';
+
+  const prompt = `You are a professional translator. Translate the following ${srcLang} text to ${tgtLang}. 
+Return ONLY the translation, nothing else. No explanations, no notes, no alternatives — just the translated text.
+
+Text to translate:
+${text}`;
+
+  try {
+    const resp = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 1000,
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    const data = await resp.json();
+    if (data.content && data.content[0]) {
+      const translation = data.content[0].text.trim();
+      document.getElementById('targetText').value = translation;
+      updateCounts();
+      setStatus('✓ Translation complete', 'success');
+      setTimeout(() => setStatus('', ''), 2000);
+    } else {
+      setStatus('Translation failed. Please try again.', 'error');
+    }
+  } catch (err) {
+    setStatus('Network error. Check your connection.', 'error');
+  }
+
+  btn.disabled = false;
+}
+
+function clearSource() {
+  document.getElementById('sourceText').value = '';
+  document.getElementById('targetText').value = '';
+  updateCounts();
+  setStatus('', '');
+}
+
+function copyTarget() {
+  const text = document.getElementById('targetText').value;
+  if (!text) return;
+  navigator.clipboard.writeText(text).then(() => {
+    const panel = document.getElementById('targetPanel');
+    panel.classList.add('flash');
+    setTimeout(() => panel.classList.remove('flash'), 600);
+    setStatus('✓ Copied to clipboard', 'success');
+    setTimeout(() => setStatus('', ''), 2000);
+  });
+}
+
+function listenSource() {
+  const text = document.getElementById('sourceText').value.trim();
+  if (!text) return;
+  speak(text, direction === 'az-en' ? 'az' : 'en');
+}
+
+function listenTarget() {
+  const text = document.getElementById('targetText').value.trim();
+  if (!text) return;
+  speak(text, direction === 'az-en' ? 'en' : 'az');
+}
+
+function speak(text, lang) {
+  if (!window.speechSynthesis) { setStatus('Speech not supported in this browser.', 'error'); return; }
+  window.speechSynthesis.cancel();
+  const utt = new SpeechSynthesisUtterance(text);
+  utt.lang = lang === 'az' ? 'az-AZ' : 'en-US';
+  utt.rate = 0.95;
+  window.speechSynthesis.speak(utt);
+}
+
+// Camera
+async function openCamera() {
+  document.getElementById('cameraModal').classList.add('open');
+  document.getElementById('ocrResult').classList.remove('show');
+  try {
+    cameraStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } });
+    document.getElementById('cameraFeed').srcObject = cameraStream;
+  } catch (e) {
+    setStatus('Camera access denied. You can still upload an image.', 'error');
+  }
+}
+
+function closeCamera() {
+  document.getElementById('cameraModal').classList.remove('open');
+  if (cameraStream) {
+    cameraStream.getTracks().forEach(t => t.stop());
+    cameraStream = null;
+  }
+}
+
+function capturePhoto() {
+  const video = document.getElementById('cameraFeed');
+  const canvas = document.getElementById('cameraCanvas');
+  canvas.width = video.videoWidth || 640;
+  canvas.height = video.videoHeight || 480;
+  canvas.getContext('2d').drawImage(video, 0, 0);
+  runOCR(canvas.toDataURL('image/png'));
+}
+
+function handleImageUpload(e) {
+  const file = e.target.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => runOCR(ev.target.result);
+  reader.readAsDataURL(file);
+}
+
+async function runOCR(imageData) {
+  setStatus('<span class="spinner"></span>Reading text from image...', 'loading');
+  const ocrDiv = document.getElementById('ocrResult');
+  const ocrText = document.getElementById('ocrText');
+  ocrText.textContent = 'Analyzing image...';
+  ocrDiv.classList.add('show');
+
+  try {
+    const result = await Tesseract.recognize(imageData, 'eng+aze', {
+      logger: m => {}
+    });
+    ocrExtracted = result.data.text.trim();
+    if (ocrExtracted) {
+      ocrText.textContent = ocrExtracted;
+      setStatus('✓ Text extracted from image', 'success');
+    } else {
+      ocrText.textContent = 'No text found in image.';
+      setStatus('No text detected.', 'error');
+    }
+  } catch (err) {
+    ocrText.textContent = 'Could not read text. Try a clearer image.';
+    setStatus('OCR failed.', 'error');
+  }
+}
+
+function useOcrText() {
+  if (ocrExtracted) {
+    document.getElementById('sourceText').value = ocrExtracted;
+    updateCounts();
+    closeCamera();
+    doTranslate();
+  }
+}
+
+// Init
+renderQuickPhrases();
+</script>
+</body>
+</html>
